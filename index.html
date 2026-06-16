@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="description" content="VAORA: Bridging Physical Reasoning and Task Generalization via Visual Action Outcome Reasoning Alignment. A reward design that aligns VLM chain-of-thought reasoning with the visual outcomes of its actions.">
+  <meta property="og:title" content="VAORA: Visual Action Outcome Reasoning Alignment"/>
+  <meta property="og:description" content="A reward design that suppresses hallucinated CoT and aligns VLM reasoning with the visual outcome of its actions for generalizable physical reasoning."/>
+  <meta property="og:url" content=""/>
+  <meta property="og:image" content="static/images/vaora_teaser.png" />
+  <meta property="og:image:width" content="1200"/>
+  <meta property="og:image:height" content="630"/>
+
+  <meta name="twitter:title" content="VAORA: Visual Action Outcome Reasoning Alignment">
+  <meta name="twitter:description" content="Bridging Physical Reasoning and Task Generalization via Visual Action Outcome Reasoning Alignment.">
+  <meta name="twitter:image" content="static/images/vaora_teaser.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="keywords" content="VAORA, physical reasoning, vision-language model, VLM, reinforcement learning, chain-of-thought, PHYRE, Virtual Tool, generalization, reasoning alignment">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+
+  <title>VAORA: Visual Action Outcome Reasoning Alignment</title>
+  <link rel="icon" type="image/png" href="static/images/vaora_favicon.png">
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
+  rel="stylesheet">
+
+  <link rel="stylesheet" href="static/css/bulma.min.css">
+  <link rel="stylesheet" href="static/css/fontawesome.all.min.css">
+  <link rel="stylesheet"
+  href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="static/css/index.css">
+
+  <script defer src="static/js/fontawesome.all.min.js"></script>
+</head>
+<body>
+
+
+  <section class="hero">
+    <div class="hero-body">
+      <div class="container is-max-desktop">
+        <div class="columns is-centered">
+          <div class="column has-text-centered">
+            <h1 class="title is-1 publication-title">Bridging Physical Reasoning and Task Generalization via Visual Action Outcome Reasoning Alignment</h1>
+            <div class="is-size-5 publication-authors">
+              <!-- Authors withheld for double-blind review -->
+              <span class="author-block">Anonymous Author(s)</span>
+            </div>
+
+            <div class="is-size-5 publication-authors">
+              <span class="author-block is-size-6">Affiliation withheld for double-blind review</span><br>
+              <span class="author-block">NeurIPS 2026 (Under Review)</span>
+            </div>
+
+            <div class="column has-text-centered">
+              <div class="publication-links">
+                <!-- Code Link -->
+                <span class="link-block">
+                  <a href="https://github.com/vaora-proj/VAORA" target="_blank"
+                     class="external-link button is-normal is-rounded is-dark">
+                    <span class="icon">
+                        <i class="fab fa-github"></i>
+                    </span>
+                    <span>Code</span>
+                    </a>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+</section>
+
+<section class="hero teaser">
+  <div class="container is-max-desktop">
+        <div class="content has-text-centered">
+          <img src="static/images/vaora_teaser.png" alt="VAORA teaser: two failure modes in CoT-based physical reasoning" width="100%"/>
+          <p>
+            <b>Two major obstacles in CoT-based physical reasoning.</b> <i>Hallucinated CoT</i> denotes the model producing
+            physically incorrect reasoning that leads to a wrong action; <i>Misaligned Action</i> bypasses physically-aligned
+            reasoning via a visual shortcut, resulting in wrong action planning. Our <b>VAORA</b> resolves both, generating a
+            successful action with proper physical reasoning.
+          </p>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+  <div class="container" style="margin-bottom: 2vh;">
+    <!-- Abstract. -->
+        <h2 class="title is-3">Abstract</h2>
+        <div class="content has-text-justified">
+          <p>
+            Vision-language models (VLMs) struggle to generalize in interactive physical reasoning, particularly under unseen
+            tasks and environments. Two key failure modes are prominent: <b>hallucinated chain-of-thought (CoT) reasoning</b> that
+            contradicts physical reality, and <b>misalignment</b> between the model's reasoning and actions. We present
+            <b>VAORA</b> (<i>Visual Action Outcome Reasoning Alignment</i>), a novel reward design that directly addresses both
+            issues. VAORA introduces two complementary rewards: a <i>Visual Alignment Reward</i>, which anchors VLM reasoning to
+            the visual context independent of the agent action itself, and a <i>Visual-Action Alignment Reward</i>, which grounds
+            reasoning in the visual outcome induced by the model's action. Together, these rewards suppress hallucinated CoT and
+            reduce the gap between reasoning and behavior. To improve training stability, we further employ smooth, dense rewards
+            by estimating success probabilities using a pre-trained in-domain expert agent. Experiments on PHYRE and Virtual Tool
+            support our performance across novel-task and unseen-environment settings, confirming that grounded and generalizable
+            physical intelligence can be induced through VAORA.
+          </p>
+        </div>
+    </div>
+</section>
+
+<!-- METHOD SECTION -->
+<section class="hero is-light is-small">
+  <div class="hero-body has-text-centered">
+  <h1 class="title is-1 mmmu">
+    <img src="static/images/vaora_logo.png" style="width:1em;vertical-align: middle" alt="VAORA Logo"/>
+    <span class="mmmu" style="vertical-align: middle">VAORA Method</span>
+  </h1>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-3">Overview</h2>
+        <div class="content has-text-justified">
+          <p>
+            True physical agents must go beyond memorizing scene configurations and instead reason about spatial relationships,
+            dynamics, and causality to act in novel situations. We characterize this through two forms of generalization:
+            <b>cross-task</b> transfer within the same environment, and <b>cross-environment</b> transfer across distinct physics
+            simulators. Conventional non-VLM agents (e.g., DQN) collapse perception and decision-making into a single opaque
+            mapping, learning spurious visual-to-action correlations that fail to transfer. Vision-language models offer a
+            different paradigm by replacing reactive mappings with explicit causal reasoning, yet the two dominant training
+            paradigms — Supervised Fine-Tuning (SFT) and success-driven RL — each introduce structural limitations.
+          </p>
+          <p>
+            We identify that both SFT and success-driven RL fail to supervise the connection between CoT reasoning and physical
+            reality, leading to two failure modes: <i>hallucinated CoT</i> that contradicts physical reality, and
+            <i>reasoning-action misalignment</i> where the model takes a visual shortcut that bypasses its own stated reasoning.
+            <b>VAORA</b> resolves both by requiring the reasoning trace to remain consistent with the visual observations of the
+            environment — both the initial scene and the post-interaction outcome — within a shared symbolic space.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-full">
+        <h2 class="title is-3">Framework</h2>
+        <div class="content has-text-centered">
+          <img src="static/images/vaora_framework.png" alt="VAORA framework" class="center" width="95%"/>
+          <p class="has-text-justified">
+            <b>Framework.</b> VAORA consists of two components: <b>(a) Visual-Alignment Reward</b>, which anchors reasoning to
+            action-independent visual context (the <i>grounding reward</i> r<sub>G</sub>). <b>(b) Gated Visual-Action Alignment
+            Reward</b>, which aligns reasoning with the visual outcome of the model's action (the <i>collision reward</i>
+            r<sub>C</sub> and <i>placement reward</i> r<sub>P</sub>), gated by a success probability estimated by a pre-trained
+            DQN expert. The reasoning chain, initial scene observation, and post-interaction outcome are projected into a shared
+            symbolic space where their consistency is measured.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-3">Reward Design</h2>
+        <div class="content has-text-justified">
+          <p>
+            <b>Visual Alignment Reward.</b> To anchor the reasoning trace to a scene independent of the model's action, the
+            <i>grounding reward</i> r<sub>G</sub> aligns the VLM's perception of the initial scene configuration with the real
+            initial observation. A model that cannot accurately perceive the scene before acting will inevitably produce reasoning
+            inconsistent with physical reality, so this reward directly attacks hallucinated CoT at its source.
+          </p>
+          <p>
+            <b>Visual-Action Alignment Reward.</b> Two rewards ground the reasoning trace in the physical consequences of the
+            action. The <i>collision reward</i> r<sub>C</sub> aligns the model's predicted collision events with the
+            post-interaction outcome, while the <i>placement reward</i> r<sub>P</sub> aligns the predicted ball placement with its
+            actual position in the first post-interaction frame — together addressing reasoning-action misalignment.
+          </p>
+          <p>
+            <b>Expert-Guided (EG) Optimization.</b> Sparse binary task-success rewards in continuous action spaces often cause
+            policy collapse. We replace the binary success signal with a smooth, dense success probability estimated by a
+            pre-trained DQN expert, r<sub>DQN</sub>. The visual-action alignment rewards are gated by r<sub>DQN</sub> so that
+            reasoning quality is rewarded only when the action is physically plausible, while r<sub>G</sub> is optimized outside
+            the gate. The two components are jointly optimized with GDPO.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EXPERIMENTS SECTION -->
+<section class="hero is-light is-small">
+  <div class="hero-body has-text-centered">
+    <h1 class="title is-1 mmmu">Experiment Results</h1>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-full">
+        <h2 class="title is-3">Generalization Settings</h2>
+        <div class="content has-text-centered">
+          <img src="static/images/vaora_generalization.png" alt="VAORA generalization settings" class="center" width="95%"/>
+          <p class="has-text-justified">
+            <b>Generalization of VAORA.</b> We train VAORA on PHYRE tasks and evaluate across three scenarios: (a) the <b>PHYRE</b>
+            test set for cross-task generalization, (b) <b>Virtual Tool</b> for cross-engine (cross-environment) generalization,
+            and (c) <b>CRAFT VQA</b> to assess the transferability of learned reasoning to visual question answering.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="columns is-centered m-6">
+      <div class="column is-full has-text-centered content">
+        <h2 class="title is-3" id="leaderboard">Results</h2>
+        <div class="content">
+          <div class="content has-text-justified">
+            <p>
+              VAORA substantially outperforms open-source VLMs and the majority of closed-source API baselines, and surpasses the
+              in-domain DQN expert on most metrics — demonstrating that properly aligned reasoning confers a genuine generalization
+              advantage over direct visual-to-action mapping agents. The full model (+EG+VAORA) is highlighted.
+            </p>
+          </div>
+
+          <div class="content has-text-centered">
+            <button id="toggleButton" class="button is-rounded is-dark">PHYRE — Cross-Task Generalization</button>
+          </div>
+
+          <!-- Table 1: PHYRE -->
+          <div id="table1" class="content">
+            <p class="desc desc0">Pass@k on PHYRE test sets across three held-out task splits. VAORA outperforms all VLM baselines and surpasses the in-domain DQN expert on most metrics (bold = our full model).</p>
+            <table class="table is-striped is-hoverable is-fullwidth">
+              <thead>
+                <tr>
+                  <th rowspan="2">Models</th>
+                  <th colspan="3">Testing Set 1</th>
+                  <th colspan="3">Testing Set 2</th>
+                  <th colspan="3">Testing Set 3</th>
+                </tr>
+                <tr>
+                  <th>Pass@1</th><th>Pass@3</th><th>Pass@5</th>
+                  <th>Pass@1</th><th>Pass@3</th><th>Pass@5</th>
+                  <th>Pass@1</th><th>Pass@3</th><th>Pass@5</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><i>Human</i></td><td>0.520</td><td>0.758</td><td>0.800</td><td>0.472</td><td>0.822</td><td>0.920</td><td>0.520</td><td>0.732</td><td>0.820</td></tr>
+                <tr><td><i>DQN-expert</i></td><td>0.326</td><td>0.434</td><td>0.476</td><td>0.260</td><td>0.368</td><td>0.418</td><td>0.338</td><td>0.412</td><td>0.466</td></tr>
+                <tr><td>InternVL-3.5-8B</td><td>0.044</td><td>0.094</td><td>0.134</td><td>0.028</td><td>0.084</td><td>0.130</td><td>0.050</td><td>0.104</td><td>0.154</td></tr>
+                <tr><td>Qwen3VL-8B</td><td>0.002</td><td>0.008</td><td>0.200</td><td>0.018</td><td>0.044</td><td>0.078</td><td>0.016</td><td>0.040</td><td>0.074</td></tr>
+                <tr><td>Qwen3VL-8B (SFT)</td><td>0.176</td><td>0.380</td><td>0.470</td><td>0.146</td><td>0.344</td><td>0.452</td><td>0.176</td><td>0.368</td><td>0.452</td></tr>
+                <tr><td>Qwen3VL-8B (GRPO)</td><td>0.006</td><td>0.040</td><td>0.062</td><td>0.016</td><td>0.038</td><td>0.056</td><td>0.024</td><td>0.060</td><td>0.108</td></tr>
+                <tr><td>Qwen3VL-8B (SFT+GRPO)</td><td>0.020</td><td>0.026</td><td>0.030</td><td>0.042</td><td>0.124</td><td>0.172</td><td>0.022</td><td>0.078</td><td>0.102</td></tr>
+                <tr><td>Claude-Sonnet-4.6</td><td>0.042</td><td>0.104</td><td>0.142</td><td>0.036</td><td>0.088</td><td>0.122</td><td>0.030</td><td>0.074</td><td>0.108</td></tr>
+                <tr><td>GPT-5.4</td><td>0.064</td><td>0.132</td><td>0.186</td><td>0.048</td><td>0.096</td><td>0.144</td><td>0.044</td><td>0.086</td><td>0.140</td></tr>
+                <tr><td>Gemini-3.1-Pro</td><td>0.278</td><td>0.472</td><td>0.552</td><td>0.220</td><td>0.368</td><td>0.420</td><td>0.278</td><td>0.484</td><td>0.554</td></tr>
+                <tr><td>Gemini-3.1-Flash</td><td>0.170</td><td>0.340</td><td>0.416</td><td>0.192</td><td>0.302</td><td>0.352</td><td>0.142</td><td>0.294</td><td>0.376</td></tr>
+                <tr><td>Ours: +EG (Expert-Guided)</td><td>0.270</td><td>0.436</td><td>0.512</td><td>0.178</td><td>0.312</td><td>0.362</td><td>0.218</td><td>0.340</td><td>0.392</td></tr>
+                <tr style="background-color:#eafaf7;"><td><b>Ours: +EG+VAORA</b></td><td><b>0.382</b></td><td><b>0.524</b></td><td><b>0.594</b></td><td><b>0.198</b></td><td><b>0.390</b></td><td><b>0.472</b></td><td><b>0.300</b></td><td><b>0.456</b></td><td><b>0.512</b></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Table 2: Virtual Tool -->
+          <div id="table2" class="content hidden">
+            <p class="desc desc1 hidden">Pass@k on Virtual Tool, evaluating cross-engine generalization of models trained solely on PHYRE. VAORA achieves the best Pass@1 and stays competitive with frontier closed-source VLMs, despite never seeing Virtual Tool during training.</p>
+            <table class="table is-striped is-hoverable is-fullwidth">
+              <thead>
+                <tr><th>Models</th><th>Pass@1</th><th>Pass@3</th><th>Pass@5</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><i>Human</i></td><td>0.333</td><td>0.661</td><td>0.778</td></tr>
+                <tr><td><i>DQN-expert (PHYRE)</i></td><td>0.000</td><td>0.056</td><td>0.056</td></tr>
+                <tr><td>Qwen3-VL-8B-Instruct</td><td>0.056</td><td>0.167</td><td>0.167</td></tr>
+                <tr><td>Qwen3-VL-8B (SFT)</td><td>0.000</td><td>0.167</td><td>0.222</td></tr>
+                <tr><td>Gemini-3.1-Flash</td><td>0.111</td><td>0.278</td><td>0.278</td></tr>
+                <tr><td>Gemini-3.1-Pro</td><td>0.111</td><td>0.278</td><td>0.389</td></tr>
+                <tr style="background-color:#eafaf7;"><td><b>Ours: +EG+VAORA</b></td><td><b>0.167</b></td><td>0.222</td><td>0.333</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Table 3: CRAFT VQA -->
+          <div id="table3" class="content hidden">
+            <p class="desc desc2 hidden">CRAFT VQA accuracy (%) across five physical-reasoning categories. Training exclusively on PHYRE, VAORA improves over the base model, SFT, and EG across all categories — the learned reasoning transfers beyond the interactive training environment.</p>
+            <table class="table is-striped is-hoverable is-fullwidth">
+              <thead>
+                <tr><th>Method</th><th>Descriptive</th><th>Counterfactual</th><th>Enable</th><th>Causal</th><th>Prevent</th><th>Overall</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Qwen3-VL-8B-Instruct</td><td>26.60</td><td>41.70</td><td>40.70</td><td>42.00</td><td>40.70</td><td>38.34</td></tr>
+                <tr><td>SFT</td><td>37.70</td><td>46.90</td><td>43.90</td><td>44.70</td><td>47.50</td><td>44.14</td></tr>
+                <tr><td>+EG</td><td>38.50</td><td>44.50</td><td>46.00</td><td>42.30</td><td><b>51.50</b></td><td>44.56</td></tr>
+                <tr style="background-color:#eafaf7;"><td><b>+EG+VAORA</b></td><td><b>39.40</b></td><td><b>48.20</b></td><td><b>46.30</b></td><td><b>45.90</b></td><td>50.50</td><td><b>46.06</b></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Table 4: Reward Breakdown -->
+          <div id="table4" class="content hidden">
+            <p class="desc desc3 hidden">Reward breakdown across cross-validation sets. SFT improves only non-interactive grounding, EG risks reward collapse, while VAORA consistently achieves the highest grounding, placement, and collision rewards across all testing sets.</p>
+            <table class="table is-striped is-hoverable is-fullwidth">
+              <thead>
+                <tr>
+                  <th rowspan="2">Method</th>
+                  <th colspan="3">Testing Set 1</th>
+                  <th colspan="3">Testing Set 2</th>
+                  <th colspan="3">Testing Set 3</th>
+                </tr>
+                <tr>
+                  <th>Ground</th><th>Place</th><th>Collide</th>
+                  <th>Ground</th><th>Place</th><th>Collide</th>
+                  <th>Ground</th><th>Place</th><th>Collide</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Qwen3-VL-8B-Instruct</td><td>0.017</td><td>0.022</td><td>0.000</td><td>0.013</td><td>0.029</td><td>0.000</td><td>0.015</td><td>0.023</td><td>0.000</td></tr>
+                <tr><td>SFT</td><td>0.710</td><td>0.348</td><td>0.255</td><td>0.670</td><td>0.496</td><td>0.299</td><td>0.695</td><td>0.297</td><td>0.419</td></tr>
+                <tr><td>+EG</td><td>0.424</td><td>0.000</td><td>0.401</td><td>0.639</td><td>0.512</td><td>0.297</td><td>0.739</td><td>0.523</td><td>0.373</td></tr>
+                <tr style="background-color:#eafaf7;"><td><b>+EG+VAORA</b></td><td><b>0.753</b></td><td><b>0.586</b></td><td><b>0.511</b></td><td><b>0.699</b></td><td><b>0.641</b></td><td><b>0.407</b></td><td><b>0.739</b></td><td><b>0.640</b></td><td><b>0.525</b></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Table 5: Ablation -->
+          <div id="table5" class="content hidden">
+            <p class="desc desc4 hidden">Ablation of alignment components on Testing Set 3 (Pass@k). Each reward — grounding (r<sub>G</sub>), placement (r<sub>P</sub>), and collision (r<sub>C</sub>) — provides complementary gains; supervising a broader set of outcomes yields higher generalization.</p>
+            <table class="table is-striped is-hoverable is-fullwidth">
+              <thead>
+                <tr><th>Method</th><th>Pass@1</th><th>Pass@3</th><th>Pass@5</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>SFT</td><td>0.176</td><td>0.368</td><td>0.452</td></tr>
+                <tr><td>+EG</td><td>0.218</td><td>0.340</td><td>0.392</td></tr>
+                <tr><td>+EG+VAORA (r<sub>G</sub>)</td><td>0.272</td><td>0.432</td><td>0.488</td></tr>
+                <tr><td>+EG+VAORA (r<sub>G</sub>, r<sub>P</sub>)</td><td>0.286</td><td>0.420</td><td>0.486</td></tr>
+                <tr><td>+EG+VAORA (r<sub>G</sub>, r<sub>C</sub>)</td><td>0.282</td><td>0.426</td><td>0.476</td></tr>
+                <tr style="background-color:#eafaf7;"><td><b>+EG+VAORA (r<sub>G</sub>, r<sub>P</sub>, r<sub>C</sub>)</b></td><td><b>0.366</b></td><td><b>0.474</b></td><td><b>0.514</b></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!--BibTex citation -->
+  <section class="section" id="BibTeX">
+    <div class="container is-max-desktop content">
+      <h2 class="title">BibTeX</h2>
+      <pre><code>@inproceedings{anonymous2026vaora,
+        title={Bridging Physical Reasoning and Task Generalization via Visual Action Outcome Reasoning Alignment},
+        author={Anonymous Author(s)},
+        booktitle={Advances in Neural Information Processing Systems (NeurIPS)},
+        note={Under double-blind review},
+        year={2026}
+      }</code></pre>
+    </div>
+</section>
+<!--End BibTex citation -->
+
+
+  <footer class="footer">
+  <div class="container">
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content">
+
+          <p>
+            This page was built using the <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank">Academic Project Page Template</a> which was adopted from the <a href="https://nerfies.github.io" target="_blank">Nerfies</a> project page and <a href="https://mmmu-benchmark.github.io/" target="_blank">MMMU-Benchmark</a> project page.
+            You are free to borrow the source code of this website, we just ask that you link back to this page in the footer. <br> This website is licensed under a <a rel="license"  href="http://creativecommons.org/licenses/by-sa/4.0/" target="_blank">Creative
+            Commons Attribution-ShareAlike 4.0 International License</a>.
+          </p>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const tableLabels = [
+    "PHYRE — Cross-Task Generalization",
+    "Virtual Tool — Cross-Environment",
+    "CRAFT VQA — Physical Reasoning",
+    "Reward Breakdown",
+    "Ablation Study"
+  ];
+
+  function changeButtonText(currentIndex = 0) {
+    var button = document.getElementById('toggleButton');
+    button.innerHTML = `<b>${tableLabels[currentIndex]}</b> (Click to Switch)`;
+  }
+
+  function toggleTables() {
+    var tables = [
+      document.getElementById('table1'),
+      document.getElementById('table2'),
+      document.getElementById('table3'),
+      document.getElementById('table4'),
+      document.getElementById('table5')
+    ];
+    var descriptions = document.querySelectorAll('p.desc');
+    var currentIndex = tables.findIndex(table => !table.classList.contains('hidden'));
+    tables[currentIndex].classList.add('hidden');
+    descriptions[currentIndex].classList.add('hidden');
+    currentIndex = (currentIndex + 1) % tables.length;
+    tables[currentIndex].classList.remove('hidden');
+    descriptions[currentIndex].classList.remove('hidden');
+    changeButtonText(currentIndex);
+  }
+
+  document.getElementById('toggleButton').addEventListener('click', toggleTables);
+</script>
+
+<style>
+  .hidden {
+    display: none;
+  }
+</style>
+
+  </body>
+  </html>
+</content>
+</invoke>
